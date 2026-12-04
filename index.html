@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Vibe Finance • Apple TV Style</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, transparent 40%),
+                  radial-gradient(circle at 80% 80%, #312e81 0%, transparent 40%), #000;
+      color:#fff; min-height:100vh; padding-bottom:env(safe-area-inset-bottom);
+    }
+    [x-cloak] { display:none !important; }
+    .tv-focus:focus-visible { outline:none!important; box-shadow:0 0 0 4px rgba(56,189,248,.5),0 0 24px rgba(56,189,248,.25); transform:scale(1.02); z-index:20; }
+    .tv-card { background:rgba(255,255,255,.04); backdrop-filter:blur(24px); border:1px solid rgba(255,255,255,.08); transition:all .25s cubic-bezier(.4,0,.2,1); }
+    .tv-card:hover,.tv-card:focus-within { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.18); }
+    .no-scrollbar::-webkit-scrollbar {display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+    .glass-nav { background:rgba(0,0,0,.72);backdrop-filter:blur(30px);border-bottom:1px solid rgba(255,255,255,.08);padding-top:env(safe-area-inset-top);height:calc(72px + env(safe-area-inset-top)); }
+    @media(max-width:700px){
+      .topnav-inner{padding-left:14px!important;padding-right:14px!important;gap:12px!important}
+      .brand-label{font-size:15px!important;white-space:nowrap}
+      .brand-icon{width:34px!important;height:34px!important;flex:0 0 34px}
+      .nav-items{gap:5px!important;overflow-x:auto;max-width:68vw;padding:4px 2px}
+      .nav-items button{font-size:12px!important;padding:8px 10px!important;white-space:nowrap}
+      main{padding-left:16px!important;padding-right:16px!important;padding-top:104px!important}
+      .balance-number{font-size:clamp(34px,10vw,54px)!important}
+      .quick-action{padding:16px 8px!important}
+      .quick-action span:last-child{font-size:14px!important}
+      .page-title{font-size:26px!important}
+    }
+    input,select{color-scheme:dark}
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white overflow-x-hidden"
+      x-data="app" x-cloak>
+
+  <div class="fixed inset-0 -z-10 pointer-events-none">
+    <div class="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-900/20 blur-[140px]"></div>
+    <div class="absolute bottom-[-15%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[140px]"></div>
+  </div>
+
+  <nav class="glass-nav fixed top-0 left-0 right-0 z-50 px-8 flex items-center justify-between">
+    <div class="topnav-inner w-full flex items-center justify-between gap-5">
+      <div class="flex items-center gap-4 min-w-0">
+        <div class="brand-icon w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-xl font-bold shadow-[0_0_20px_rgba(59,130,246,0.4)]">F</div>
+        <span class="brand-label text-xl font-bold tracking-tight">Vibe Finance</span>
+      </div>
+      <div class="nav-items flex gap-6 items-center">
+        <template x-for="item in navItems" :key="item.id">
+          <button @click="activeView = item.id"
+            :class="['px-6 py-2 rounded-2xl text-xl font-semibold transition tv-focus',activeView === item.id ? 'bg-white/10 text-white shadow-[0_0_30px_rgba(255,255,255,0.08)]' : 'text-white/50 hover:text-white hover:bg-white/5']"
+            x-text="item.label"></button>
+        </template>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-24 px-8 pb-32 max-w-6xl mx-auto space-y-16">
+    <div x-show="activeView === 'dashboard'" class="space-y-12">
+      <div class="tv-card rounded-[2.5rem] p-8 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-blue-600/20 blur-[120px] rounded-full"></div>
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative">
+          <div><p class="text-white/40 text-sm tracking-wide uppercase font-semibold mb-2">Общий баланс</p><h2 class="balance-number text-6xl font-extrabold tracking-tight" x-text="formatMoney(balance)"></h2></div>
+          <div class="text-right">
+            <div class="flex items-end gap-2 mb-1"><span class="text-emerald-400 text-xl font-bold">+</span><span class="text-emerald-400 text-2xl font-bold" x-text="formatMoney(income)"></span></div>
+            <div class="flex items-end gap-2"><span class="text-rose-400 text-xl font-bold">−</span><span class="text-rose-400 text-2xl font-bold" x-text="formatMoney(expense)"></span></div>
+          </div>
+        </div>
+        <div class="mt-10 flex gap-4 relative">
+          <button @click="startAdd('income')" class="quick-action flex-1 tv-focus tv-card bg-emerald-500/10 border border-emerald-500/30 rounded-3xl p-6 flex flex-col items-center gap-3 hover:bg-emerald-500/20 transition"><span class="text-3xl">💰</span><span class="font-bold text-lg">Доход</span></button>
+          <button @click="startAdd('expense')" class="quick-action flex-1 tv-focus tv-card bg-rose-500/10 border border-rose-500/30 rounded-3xl p-6 flex flex-col items-center gap-3 hover:bg-rose-500/20 transition"><span class="text-3xl">💸</span><span class="font-bold text-lg">Расход</span></button>
+        </div>
+      </div>
+      <div class="flex items-center justify-between"><h3 class="text-lg font-bold">Последние операции</h3><button @click="activeView = 'transactions'" class="text-white/50 hover:text-white text-sm font-semibold tv-focus px-4 py-2 rounded-xl hover:bg-white/5 transition">Все транзакции →</button></div>
+      <div class="space-y-4">
+        <template x-for="tx in recentTx" :key="tx.id">
+          <div class="tv-card rounded-2xl p-5 flex items-center justify-between tv-focus gap-3" tabindex="0">
+            <div class="flex items-center gap-4 min-w-0"><div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" :class="tx.type === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'" x-text="getCat(tx.category).icon"></div><div class="min-w-0"><p class="font-medium text-lg" x-text="getCat(tx.category).name"></p><p class="text-sm text-white/50 truncate" x-text="tx.note || 'Без описания'"></p></div></div>
+            <div class="text-right shrink-0"><p class="font-bold text-lg" :class="tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'" x-text="(tx.type === 'income' ? '+' : '−') + formatMoney(tx.amount)"></p><p class="text-xs text-white/50" x-text="formatDate(tx.date)"></p></div>
+          </div>
+        </template>
+        <div x-show="recentTx.length === 0" class="text-center py-20 text-white/40 text-sm">Операций пока нет</div>
+      </div>
+    </div>
+
+    <div x-show="activeView === 'transactions'" class="space-y-8">
+      <div class="flex items-center gap-3"><button @click="activeView = 'dashboard'" class="tv-focus p-3.5 rounded-2xl bg-white/5 text-white/70 hover:bg-white/10 text-2xl">‹</button><h2 class="page-title text-3xl font-bold">Транзакции</h2></div>
+      <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+        <template x-for="f in txFilters" :key="f.id"><button @click="txFilter = f.id" :class="['px-5 py-2.5 rounded-2xl text-base font-medium transition tv-focus',txFilter === f.id ? 'bg-white/10 text-white' : 'text-white/40 bg-white/5']" x-text="f.label"></button></template>
+      </div>
+      <div class="space-y-4 max-h-[65vh] overflow-y-auto pr-2">
+        <template x-for="tx in filteredTx" :key="tx.id">
+          <div class="tv-card rounded-2xl p-5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-4 min-w-0"><span class="text-3xl" x-text="getCat(tx.category).icon"></span><div class="min-w-0"><p class="font-medium text-lg" x-text="getCat(tx.category).name"></p><p class="text-sm text-white/50 truncate" x-text="tx.note || 'Без описания'"></p></div></div>
+            <div class="text-right shrink-0"><p class="font-bold text-lg" :class="tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'" x-text="(tx.type === 'income' ? '+' : '−') + formatMoney(tx.amount)"></p><p class="text-xs text-white/50" x-text="formatDate(tx.date)"></p></div>
+            <button @click="deleteTx(tx.id)" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-white/50 text-xl tv-focus" aria-label="Удалить">🗑️</button>
+          </div>
+        </template>
+        <div x-show="filteredTx.length === 0" class="text-center py-32 text-white/40 text-sm">Транзакций не найдено</div>
+      </div>
+    </div>
+
+    <div x-show="activeView === 'add'" class="space-y-8">
+      <div class="flex items-center gap-3"><button @click="activeView = 'dashboard'" class="tv-focus p-3.5 rounded-2xl bg-white/5 text-white/70 text-2xl">‹</button><h2 class="page-title text-3xl font-bold">Новая операция</h2></div>
+      <div class="tv-card rounded-[2.5rem] p-8 max-w-2xl">
+        <div class="flex items-center gap-3 mb-8">
+          <button @click="newTx.type = 'income'" :class="['px-6 py-3.5 rounded-2xl text-lg font-bold transition tv-focus',newTx.type === 'income' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-white/5 text-white/40']">Доход</button>
+          <button @click="newTx.type = 'expense'" :class="['px-6 py-3.5 rounded-2xl text-lg font-bold transition tv-focus',newTx.type === 'expense' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40' : 'bg-white/5 text-white/40']">Расход</button>
+        </div>
+        <div class="space-y-6">
+          <div><label class="block text-xs text-white/40 uppercase tracking-wider font-semibold mb-3">Сумма (₽)</label><input type="number" min="0.01" step="0.01" inputmode="decimal" x-model="newTx.amount" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-2xl text-white focus:outline-none focus:border-blue-500 placeholder-white/20" placeholder="0.00"></div>
+          <div><label class="block text-xs text-white/40 uppercase tracking-wider font-semibold mb-3">Категория</label><select x-model="newTx.category" class="w-full bg-slate-900 border border-white/10 rounded-2xl px-6 py-5 text-xl text-white"><template x-for="cat in categories" :key="cat.id"><option :value="cat.id" x-text="cat.name"></option></template></select></div>
+          <div><label class="block text-xs text-white/40 uppercase tracking-wider font-semibold mb-3">Дата</label><input type="date" x-model="newTx.date" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-xl text-white"></div>
+          <div><label class="block text-xs text-white/40 uppercase tracking-wider font-semibold mb-3">Примечание</label><input type="text" x-model="newTx.note" placeholder="Например: Продукты в магазине" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 text-xl text-white placeholder-white/20"></div>
+        </div>
+        <div class="mt-12 flex gap-4"><button @click="addTx" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-lg font-bold rounded-2xl py-5 transition tv-focus">Сохранить</button><button @click="activeView = 'dashboard'" class="px-8 py-5 rounded-2xl bg-white/5 text-white/60 text-lg font-bold tv-focus">Отмена</button></div>
+      </div>
+    </div>
+
+    <div x-show="activeView === 'stats'" class="space-y-8">
+      <h2 class="page-title text-3xl font-bold">Статистика расходов</h2>
+      <div class="tv-card rounded-[2.5rem] p-6 md:p-8"><div class="h-[320px] md:h-[420px] w-full"><canvas x-ref="chart"></canvas></div></div>
+      <div class="space-y-4">
+        <template x-for="cat in expenseCategories" :key="cat.id"><div class="tv-card rounded-2xl p-5 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl" :style="{ backgroundColor: cat.color + '20', color: cat.color }" x-text="cat.icon"></div><p class="font-medium text-lg" x-text="cat.name"></p></div><div class="text-right"><p class="font-bold text-lg text-rose-400" x-text="formatMoney(cat.total)"></p><p class="text-xs text-white/50" x-show="totalExpense > 0" x-text="Math.round((cat.total / totalExpense) * 100) + '%'"></p></div></div></template>
+        <div x-show="expenseCategories.length === 0" class="text-center py-10 text-white/40">Пока нет расходов для статистики</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('app', () => ({
+        navItems: [
+          { id: 'dashboard', label: 'Главная' },
+          { id: 'transactions', label: 'Операции' },
+          { id: 'add', label: 'Добавить' },
+          { id: 'stats', label: 'Статистика' }
+        ],
+        activeView: 'dashboard',
+        txFilter: 'all',
+        transactions: (() => { try { const v = JSON.parse(localStorage.getItem('vibe_tx') || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } })(),
+        newTx: { type:'expense', amount:'', category:'food', note:'', date:new Date().toISOString().split('T')[0] },
+        categories: [
+          {id:'food',name:'Еда',color:'#ef4444',icon:'🍔'},
+          {id:'transport',name:'Транспорт',color:'#3b82f6',icon:'🚇'},
+          {id:'shopping',name:'Покупки',color:'#a855f7',icon:'🛍️'},
+          {id:'salary',name:'Зарплата',color:'#22c55e',icon:'💼'},
+          {id:'freelance',name:'Фриланс',color:'#06b6d4',icon:'💻'},
+          {id:'other',name:'Другое',color:'#64748b',icon:'📦'}
+        ],
+        txFilters:[{id:'all',label:'Все'},{id:'income',label:'Доходы'},{id:'expense',label:'Расходы'}],
+        chart:null,
+        init() {
+          this.$watch('activeView', view => {
+            if (view === 'stats') this.$nextTick(() => { this.initChart(); if (this.chart) { this.chart.resize(); this.updateChart(); } });
+          });
+        },
+        get income(){return this.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0)},
+        get expense(){return this.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount||0),0)},
+        get balance(){return this.income-this.expense},
+        get totalExpense(){return this.expense},
+        get recentTx(){return [...this.transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6)},
+        get filteredTx(){return [...this.transactions].filter(t=>this.txFilter==='all'||t.type===this.txFilter).sort((a,b)=>new Date(b.date)-new Date(a.date))},
+        get expenseCategories(){
+          const map={};this.transactions.filter(t=>t.type==='expense').forEach(t=>map[t.category]=(map[t.category]||0)+Number(t.amount||0));
+          return this.categories.filter(c=>map[c.id]>0).map(c=>({...c,total:map[c.id]})).sort((a,b)=>b.total-a.total);
+        },
+        getCat(id){return this.categories.find(c=>c.id===id)||this.categories[5]},
+        formatMoney(n){return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(Number(n)||0)},
+        formatDate(value){const d=new Date(value+'T12:00:00');return isNaN(d)?value:d.toLocaleDateString('ru-RU')},
+        save(){try{localStorage.setItem('vibe_tx',JSON.stringify(this.transactions))}catch(e){alert('Не удалось сохранить данные на устройстве.')}this.updateChart()},
+        startAdd(type){this.newTx.type=type;this.activeView='add'},
+        addTx(){
+          const amount=Number(this.newTx.amount);
+          if(!Number.isFinite(amount)||amount<=0){alert('Введите корректную сумму');return}
+          if(!this.newTx.date){alert('Выберите дату');return}
+          this.transactions.push({id:Date.now(),type:this.newTx.type,amount,category:this.newTx.category,note:this.newTx.note.trim(),date:this.newTx.date});
+          this.newTx={type:'expense',amount:'',category:'food',note:'',date:new Date().toISOString().split('T')[0]};
+          this.save();this.activeView='dashboard';
+        },
+        deleteTx(id){if(confirm('Удалить операцию?')){this.transactions=this.transactions.filter(t=>t.id!==id);this.save()}},
+        initChart(){
+          if(this.chart||!this.$refs.chart||typeof Chart==='undefined')return;
+          this.chart=new Chart(this.$refs.chart,{type:'doughnut',data:{labels:[],datasets:[{data:[],backgroundColor:[],borderWidth:0,hoverOffset:24}]},options:{responsive:true,maintainAspectRatio:false,cutout:'75%',plugins:{legend:{display:false},tooltip:{enabled:true}}}});
+          this.updateChart();
+        },
+        updateChart(){
+          if(!this.chart)return;
+          const rows=this.expenseCategories;
+          this.chart.data.labels=rows.map(c=>c.name);
+          this.chart.data.datasets[0].data=rows.map(c=>c.total);
+          this.chart.data.datasets[0].backgroundColor=rows.map(c=>c.color);
+          this.chart.update('none');
+        }
+      }));
+    });
+  </script>
+</body>
+</html>
